@@ -6,16 +6,21 @@
 #include "sdlpp/window.hpp"
 #include <chrono>
 #include <cmath>
-#include <experimental/source_location>
+#include <functional>
 #include <iostream>
+#include <source_location>
 #include <thread>
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 using namespace std::chrono_literals;
 
 void expectTrue(bool condition,
                 std::string errorString,
-                std::experimental::source_location location =
-                    std::experimental::source_location::current()) {
+                std::source_location location =
+                    std::source_location::current()) {
     if (!condition) {
         std::cerr << location.function_name() << "(...) in "
                   << location.file_name() << ": " << location.line() << ": "
@@ -45,7 +50,7 @@ int main(int argc, char **argv) {
     auto now = std::chrono::high_resolution_clock::now();
     auto passedTime = std::chrono::duration<float>{};
 
-    for (size_t i = 0; i < 1000; ++i) {
+    auto frame = [&] {
         auto newNow = std::chrono::high_resolution_clock::now();
         passedTime += (newNow - now);
         now = newNow;
@@ -62,7 +67,16 @@ int main(int argc, char **argv) {
         drawArmature(renderer, body, Vec2f{200, 200});
 
         renderer.present();
+    };
+
+#ifdef __EMSCRIPTEN__
+    static auto webFrame = std::function<void()>{frame};
+    emscripten_set_main_loop([] { webFrame(); }, 0, 1);
+#else
+    for (size_t i = 0; i < 1000; ++i) {
+        frame();
 
         std::this_thread::sleep_for(5ms);
     }
+#endif
 }
