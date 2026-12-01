@@ -35,7 +35,13 @@ int main(int argc, char **argv) {
                               SDL_WINDOWPOS_UNDEFINED,
                               800,
                               600,
+#ifdef __EMSCRIPTEN__
+                              // A resizable window takes the size of the
+                              // canvas on the page, which may have none
+                              SDL_WINDOW_SHOWN};
+#else
                               SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE};
+#endif
 
     expectTrue(window, "could not create window");
 
